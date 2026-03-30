@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build output
+dist/
+build/
+.cache/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Data volumes
+data/
+influxdb-data/
+grafana-data/
+mosquitto-data/
+
+# Logs
+*.log
+logs/
+
+# OS
+desktop.ini
+ehthumbs.db

@@ -1,0 +1,106 @@
+# Smart City IoT Dashboard — Infrastructure Stack
+#
+# This docker-compose defines the full IoT data pipeline:
+# - Nginx serves the dashboard frontend
+# - Mosquitto handles MQTT messaging from IoT sensors
+# - InfluxDB stores time-series sensor data
+# - Grafana provides alternative/advanced visualizations
+#
+# Usage:
+#   docker-compose up -d
+#   Dashboard:  http://localhost:8080
+#   Grafana:    http://localhost:3000
+#   InfluxDB:   http://localhost:8086
+#   MQTT:       localhost:1883 (TCP) / localhost:9001 (WebSocket)
+
+version: "3.8"
+
+services:
+  # --- Web Server ---
+  # Serves the static dashboard files (index.html, JS, CSS)
+  # In production, this could also act as a reverse proxy for APIs
+  nginx:
+    image: nginx:alpine
+    container_name: smartcity-dashboard
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/usr/share/nginx/html:ro
+    restart: unless-stopped
+    networks:
+      - smartcity
+
+  # --- MQTT Broker ---
+  # Eclipse Mosquitto handles pub/sub messaging from IoT sensors.
+  # Sensors publish telemetry to topics like:
+  #   city/sensors/air/{zone_id}
+  #   city/sensors/traffic/{intersection_id}
+  #   city/sensors/energy/{meter_id}
+  #   city/sensors/water/{sector_id}
+  # WebSocket support on port 9001 allows browser-based MQTT clients.
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: smartcity-mqtt
+    ports:
+      - "1883:1883"   # MQTT TCP
+      - "9001:9001"   # MQTT WebSocket (for browser clients)
+    volumes:
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+    restart: unless-stopped
+    networks:
+      - smartcity
+
+  # --- Time-Series Database ---
+  # InfluxDB stores all sensor readings with timestamps.
+  # Optimized for high-throughput writes and time-range queries.
+  # The dashboard could query InfluxDB directly via its HTTP API
+  # or through a backend API layer.
+  influxdb:
+    image: influxdb:2.7
+    container_name: smartcity-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=smartcity2024
+      - DOCKER_INFLUXDB_INIT_ORG=smartcity
+      - DOCKER_INFLUXDB_INIT_BUCKET=sensors
+      - DOCKER_INFLUXDB_INIT_RETENTION=30d
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    restart: unless-stopped
+    networks:
+      - smartcity
+
+  # --- Visualization Platform ---
+  # Grafana provides advanced dashboards, alerting, and integrations.
+  # Pre-configured to connect to InfluxDB as a data source.
+  # Useful for operations teams who need customizable views.
+  grafana:
+    image: grafana/grafana:latest
+    container_name: smartcity-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-worldmap-panel
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - influxdb
+    restart: unless-stopped
+    networks:
+      - smartcity
+
+volumes:
+  mosquitto-data:
+  mosquitto-log:
+  influxdb-data:
+  grafana-data:
+
+networks:
+  smartcity:
+    driver: bridge

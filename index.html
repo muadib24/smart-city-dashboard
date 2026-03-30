@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart City Dashboard — Ciudad Inteligente Demo</title>
+  <meta name="description" content="Real-time IoT sensor data visualization for smart city management">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-primary: #0f1923;
+      --bg-card: #1a2332;
+      --bg-card-hover: #1f2b3d;
+      --border: rgba(255, 255, 255, 0.06);
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.6);
+      --text-muted: rgba(255, 255, 255, 0.35);
+      --cyan: #00d4ff;
+      --green: #00e676;
+      --orange: #ff9100;
+      --purple: #b388ff;
+      --red: #ff5252;
+      --yellow: #ffeb3b;
+      --brand: #1e3a5f;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, var(--brand) 0%, #0d2137 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-icon {
+      width: 42px;
+      height: 42px;
+      background: rgba(0, 212, 255, 0.15);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+
+    .header-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0, 230, 118, 0.1);
+      border: 1px solid rgba(0, 230, 118, 0.25);
+      border-radius: 20px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--green);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+      transition: opacity 0.3s;
+    }
+
+    #last-update {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Main Container ── */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    /* ── KPI Cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .kpi-card:nth-child(1)::before { background: linear-gradient(90deg, var(--cyan), transparent); }
+    .kpi-card:nth-child(2)::before { background: linear-gradient(90deg, var(--green), transparent); }
+    .kpi-card:nth-child(3)::before { background: linear-gradient(90deg, var(--orange), transparent); }
+    .kpi-card:nth-child(4)::before { background: linear-gradient(90deg, var(--purple), transparent); }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+
+    .kpi-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-icon {
+      font-size: 1.2rem;
+      opacity: 0.7;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 0.35rem;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    /* ── Charts Grid ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      position: relative;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 280px;
+    }
+
+    /* ── Bottom Section ── */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Alerts Panel ── */
+    .alerts-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      max-height: 420px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .panel-title-icon {
+      font-size: 1rem;
+    }
+
+    .alerts-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.1) transparent;
+    }
+
+    .alerts-list::-webkit-scrollbar { width: 4px; }
+    .alerts-list::-webkit-scrollbar-track { background: transparent; }
+    .alerts-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border-left: 3px solid transparent;
+      animation: slideIn 0.3s ease-out both;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .alert-warning { background: rgba(255, 145, 0, 0.06); border-left-color: var(--orange); }
+    .alert-critical { background: rgba(255, 82, 82, 0.06); border-left-color: var(--red); }
+    .alert-info { background: rgba(0, 212, 255, 0.06); border-left-color: var(--cyan); }
+    .alert-success { background: rgba(0, 230, 118, 0.06); border-left-color: var(--green); }
+
+    .alert-icon { font-size: 0.9rem; flex-shrink: 0; margin-top: 1px; }
+
+    .alert-content { flex: 1; min-width: 0; }
+
+    .alert-message {
+      font-size: 0.78rem;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .alert-time {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+      display: block;
+    }
+
+    /* ── Map Placeholder ── */
+    .map-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .map-container {
+      flex: 1;
+      background:
+        radial-gradient(ellipse at 30% 40%, rgba(0, 212, 255, 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 70% 60%, rgba(0, 230, 118, 0.06) 0%, transparent 50%),
+        linear-gradient(180deg, #141e2b 0%, #0f1923 100%);
+      border-radius: var(--radius-sm);
+      position: relative;
+      overflow: hidden;
+      min-height: 300px;
+    }
+
+    .map-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .map-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .map-city-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: center;
+    }
+
+    .map-coords {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-family: 'Courier New', monospace;
+    }
+
+    .map-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      position: absolute;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .map-dot::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 1px solid;
+      opacity: 0.3;
+      animation: ripple 2s ease-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.15); opacity: 1; }
+    }
+
+    @keyframes ripple {
+      0% { transform: scale(1); opacity: 0.3; }
+      100% { transform: scale(2.5); opacity: 0; }
+    }
+
+    .map-dot-1 { top: 30%; left: 45%; background: var(--cyan); }
+    .map-dot-1::after { border-color: var(--cyan); }
+    .map-dot-2 { top: 22%; left: 55%; background: var(--green); animation-delay: 0.5s; }
+    .map-dot-2::after { border-color: var(--green); animation-delay: 0.5s; }
+    .map-dot-3 { top: 55%; left: 35%; background: var(--orange); animation-delay: 1s; }
+    .map-dot-3::after { border-color: var(--orange); animation-delay: 1s; }
+    .map-dot-4 { top: 45%; left: 65%; background: var(--purple); animation-delay: 1.5s; }
+    .map-dot-4::after { border-color: var(--purple); animation-delay: 1.5s; }
+    .map-dot-5 { top: 65%; left: 50%; background: var(--red); animation-delay: 0.7s; }
+    .map-dot-5::after { border-color: var(--red); animation-delay: 0.7s; }
+
+    .map-zone-label {
+      position: absolute;
+      font-size: 0.6rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .zone-centro { top: 35%; left: 46%; transform: translate(-50%, 12px); }
+    .zone-norte { top: 15%; left: 55%; transform: translate(-50%, 12px); }
+    .zone-sur { top: 62%; left: 35%; transform: translate(-50%, 12px); }
+    .zone-este { top: 42%; left: 72%; transform: translate(-50%, 12px); }
+    .zone-oeste { top: 62%; left: 50%; transform: translate(-50%, 12px); }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      padding: 1.5rem 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    .footer-brand {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .header { padding: 1rem; }
+      .container { padding: 1rem; }
+      .header-right { flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+      .kpi-value { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="header-icon">🏙️</div>
+      <div>
+        <div class="header-title">Smart City Dashboard</div>
+        <div class="header-subtitle">Ciudad Inteligente Demo — Monitoreo en Tiempo Real</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-badge">
+        <span class="status-dot" id="status-dot"></span>
+        En línea — 128 sensores
+      </div>
+      <span id="last-update">Cargando...</span>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">Calidad del Aire (AQI)</span>
+          <span class="kpi-icon">🌬️</span>
+        </div>
+        <div class="kpi-value" id="kpi-aqi-value" style="color: var(--green);">—</div>
+        <div class="kpi-label" id="kpi-aqi-label">Calculando...</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">Flujo de Tráfico</span>
+          <span class="kpi-icon">🚗</span>
+        </div>
+        <div class="kpi-value" id="kpi-traffic-value" style="color: var(--green);">—</div>
+        <div class="kpi-label" id="kpi-traffic-label">vehículos/hora total</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">Consumo Energético</span>
+          <span class="kpi-icon">⚡</span>
+        </div>
+        <div class="kpi-value" id="kpi-energy-value" style="color: var(--orange);">—</div>
+        <div class="kpi-label" id="kpi-energy-label">MW demanda actual</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">Consumo de Agua</span>
+          <span class="kpi-icon">💧</span>
+        </div>
+        <div class="kpi-value" id="kpi-water-value" style="color: var(--purple);">—</div>
+        <div class="kpi-label" id="kpi-water-label">L/min flujo actual</div>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-wrapper">
+          <canvas id="airChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-wrapper">
+          <canvas id="trafficChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-wrapper">
+          <canvas id="energyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-wrapper">
+          <canvas id="waterChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom: Alerts + Map -->
+    <section class="bottom-grid">
+      <div class="alerts-panel">
+        <div class="panel-title">
+          <span class="panel-title-icon">📡</span>
+          Eventos IoT Recientes
+        </div>
+        <div class="alerts-list" id="alerts-list">
+          <!-- Populated by dashboard.js -->
+        </div>
+      </div>
+
+      <div class="map-panel">
+        <div class="panel-title">
+          <span class="panel-title-icon">🗺️</span>
+          Mapa de Sensores — Ciudad Inteligente
+        </div>
+        <div class="map-container">
+          <div class="map-grid"></div>
+          <div class="map-dot map-dot-1"></div>
+          <div class="map-dot map-dot-2"></div>
+          <div class="map-dot map-dot-3"></div>
+          <div class="map-dot map-dot-4"></div>
+          <div class="map-dot map-dot-5"></div>
+          <span class="map-zone-label zone-centro">Centro</span>
+          <span class="map-zone-label zone-norte">Norte</span>
+          <span class="map-zone-label zone-sur">Sur</span>
+          <span class="map-zone-label zone-este">Este</span>
+          <span class="map-zone-label zone-oeste">Oeste</span>
+          <div class="map-overlay">
+            <div class="map-city-label">Ciudad Inteligente Demo</div>
+            <div class="map-coords">-34.6037° S, -58.3816° W</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    Powered by IoT + AI &nbsp;|&nbsp; <span class="footer-brand">JFC Consultoría Estratégica</span> &nbsp;|&nbsp; Javier Colladon
+  </footer>
+
+  <!-- Chart.js from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Data simulator and dashboard logic -->
+  <script src="src/data-simulator.js"></script>
+  <script src="src/dashboard.js"></script>
+
+</body>
+</html>
